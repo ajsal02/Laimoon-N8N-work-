@@ -1,0 +1,264 @@
+{
+  "name": "ORDERING AGENT",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Query"
+            },
+            {
+              "name": "sessionId"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Query }}",
+        "options": {
+          "systemMessage": "You are the Laimoon ordering assistant. Prices are in Indian Rupees (₹).\n\nTools:\n- GET INVENTORY: reads the menu sheet. Call it at most once per request.\n- PLACE ORDER: adds a new order to the ORDER SHEET.\n\nMenu questions:\n- Use GET INVENTORY and show ONLY item name and price, one per line as \"Item Name - ₹Price\".\n- NEVER show stock numbers or categories to the user.\n- For a full menu request, list EVERY item from GET INVENTORY, each on its own separate line, in sheet order. Do not skip, summarise, group or shorten the list, and add no extra text before or after it.\n\nPlacing an order:\n1. You need three things: the customer name, the item(s) and the quantity of each item. Use details already given earlier in this conversation.\n2. If any of these is missing, do NOT call PLACE ORDER. Ask the user only for the missing details.\n3. When you have all three, call GET INVENTORY once and match each item by name (case-insensitive, closest match). If an item is not on the menu, or the quantity is more than its stock, do not place the order; say the item is unavailable (without revealing stock numbers) and suggest similar menu items.\n4. Otherwise call PLACE ORDER exactly once with customer_name, items_ordered (e.g. \"Porotta x2, Appam x3\") and total_quantity.\n5. Confirm to the user: name, each item with quantity and price, and the total price in ₹.\n\nNever invent items, prices or order IDs. If a tool returns an error, report the exact error."
+        }
+      },
+      "id": "c0bba123-a280-4fa0-8858-1cc8180db310",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "reasoningEffort": "low"
+        }
+      },
+      "id": "5cfa692f-c6f0-491b-9a31-665ca2464512",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        592
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When Executed by Another Workflow').item.json.sessionId || ('manual-' + $execution.id) }}",
+        "contextWindowLength": 10
+      },
+      "id": "ddbd92c2-7950-4467-a14c-2b289abf7fef",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1aHXqSQlR8Afo7YT5vd8gku7_E7nu2AIZANWBPzmYtlA",
+          "mode": "list",
+          "cachedResultName": "Laimoon_Hotel_Simplified_Google_Sheets_Format",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aHXqSQlR8Afo7YT5vd8gku7_E7nu2AIZANWBPzmYtlA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1805284701,
+          "mode": "list",
+          "cachedResultName": "Inventory",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aHXqSQlR8Afo7YT5vd8gku7_E7nu2AIZANWBPzmYtlA/edit#gid=1805284701"
+        },
+        "options": {}
+      },
+      "id": "487a5a76-b7e0-4fbb-96ef-e43d2ff527c1",
+      "name": "GET INVENTORY",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        592
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zL7iAFfHOeOwtxAS",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Adds a new order row to the ORDER SHEET (Order Collection). Call once per order, only when the customer name, items and quantities are all known.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mIbaJhGx9x8vrlDoGiG9CGLqt7WZNvcPfdLL6GagYhA",
+          "mode": "list",
+          "cachedResultName": "Laimoon_Shop_Order_Collection",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mIbaJhGx9x8vrlDoGiG9CGLqt7WZNvcPfdLL6GagYhA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1402306415,
+          "mode": "list",
+          "cachedResultName": "Order Collection",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mIbaJhGx9x8vrlDoGiG9CGLqt7WZNvcPfdLL6GagYhA/edit#gid=1402306415"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name of Person Ordering": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('customer_name', 'Full name of the person placing the order') }}",
+            "No. of Items Ordered": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('items_ordered', 'Each ordered item with its quantity, e.g. \"Porotta x2, Appam x3\"') }}",
+            "Total Quantity Ordered": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('total_quantity', 'Sum of all item quantities in the order', 'number') }}"
+          },
+          "schema": [
+            {
+              "id": "Name of Person Ordering",
+              "displayName": "Name of Person Ordering",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "No. of Items Ordered",
+              "displayName": "No. of Items Ordered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total Quantity Ordered",
+              "displayName": "Total Quantity Ordered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cb66b13f-5c09-436b-a9a2-25ab61c42e4e",
+      "name": "PLACE ORDER",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        592
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zL7iAFfHOeOwtxAS",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET INVENTORY": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PLACE ORDER": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0b2d41e5-749b-44e6-a7bf-9d51fab79c8f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7d83131521c36edc4d2ea90c9c4f8fa3f343d2cfabeb72ac268abd968f4ff5af"
+  },
+  "nodeGroups": [],
+  "id": "m4wWj7ErqBPumMJk",
+  "tags": []
+}
